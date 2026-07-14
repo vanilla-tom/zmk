@@ -171,6 +171,23 @@ menuconfig ZMK_BLE
 
 if ZMK_BLE
 
+menuconfig ZMK_REMOTE_HID_BRIDGE
+    bool "Remote HID Bridge feasibility probe"
+    default n
+    depends on (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)
+    help
+      Exposes the encrypted Remote HID Bridge capability and report characteristics.
+      Stage 0 only sends a single ALL_RELEASED probe notification when a bonded GATT
+      client subscribes. It does not route or suppress standard HOGP reports.
+
+if ZMK_REMOTE_HID_BRIDGE
+
+module = ZMK_REMOTE_HID_BRIDGE
+module-str = zmk_remote_hid_bridge
+source "subsys/logging/Kconfig.template.log_config"
+
+endif # ZMK_REMOTE_HID_BRIDGE
+
 config ZMK_BLE_EXPERIMENTAL_CONN
     bool "Experimental BLE connection changes"
     help
