@@ -172,19 +172,44 @@ menuconfig ZMK_BLE
 if ZMK_BLE
 
 menuconfig ZMK_REMOTE_HID_BRIDGE
-    bool "Remote HID Bridge feasibility probe"
+    bool "Remote HID Bridge"
     default n
     depends on (!ZMK_SPLIT || ZMK_SPLIT_ROLE_CENTRAL)
+    depends on ZMK_HID_REPORT_TYPE_HKRO
     help
-      Exposes the encrypted Remote HID Bridge capability and report characteristics.
-      Stage 0 only sends a single ALL_RELEASED probe notification when a bonded GATT
-      client subscribes. It does not route or suppress standard HOGP reports.
+      Exposes the encrypted Remote HID Bridge service and its lease-based remote
+      keyboard report route. Protocol v1 requires an HKRO report with at most six keys.
 
 if ZMK_REMOTE_HID_BRIDGE
 
 module = ZMK_REMOTE_HID_BRIDGE
 module-str = zmk_remote_hid_bridge
 source "subsys/logging/Kconfig.template.log_config"
+
+config ZMK_REMOTE_HID_BRIDGE_MIN_LEASE_MS
+    int "Minimum Remote HID lease in milliseconds"
+    range 100 60000
+    default 1000
+
+config ZMK_REMOTE_HID_BRIDGE_LEASE_MS
+    int "Default Remote HID lease in milliseconds"
+    range 100 60000
+    default 4000
+    help
+      Lease selected when ENTER requests zero milliseconds.
+
+config ZMK_REMOTE_HID_BRIDGE_MAX_LEASE_MS
+    int "Maximum Remote HID lease in milliseconds"
+    range 100 60000
+    default 10000
+
+config ZMK_REMOTE_HID_BRIDGE_CONSUMER
+    bool "Route Consumer reports through Remote HID Bridge"
+    default n
+    help
+      Advertise and route Consumer snapshots while remote mode is active. When
+      disabled, Consumer HOGP is still suppressed in remote mode but no Consumer
+      snapshot is sent. Stage 1 leaves this disabled.
 
 endif # ZMK_REMOTE_HID_BRIDGE
 

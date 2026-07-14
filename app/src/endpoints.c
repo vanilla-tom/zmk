@@ -16,6 +16,9 @@
 #include <zmk/usb_hid.h>
 #include <zmk/hog.h>
 #include <zmk/endpoints.h>
+#if IS_ENABLED(CONFIG_ZMK_REMOTE_HID_BRIDGE)
+#include <zmk/remote_hid_bridge.h>
+#endif
 #include <zmk/event_manager.h>
 #include <zmk/events/ble_active_profile_changed.h>
 #include <zmk/events/usb_conn_state_changed.h>
@@ -174,6 +177,9 @@ struct zmk_endpoint_instance zmk_endpoint_get_selected(void) { return current_in
 bool zmk_endpoint_is_connected(void) { return current_instance.transport != ZMK_TRANSPORT_NONE; }
 
 static int send_keyboard_report(void) {
+#if IS_ENABLED(CONFIG_ZMK_REMOTE_HID_BRIDGE)
+    zmk_remote_hid_bridge_hid_state_changed();
+#endif
     switch (current_instance.transport) {
     case ZMK_TRANSPORT_NONE:
         return 0;
@@ -194,6 +200,12 @@ static int send_keyboard_report(void) {
     case ZMK_TRANSPORT_BLE: {
 #if IS_ENABLED(CONFIG_ZMK_BLE)
         struct zmk_hid_keyboard_report *keyboard_report = zmk_hid_get_keyboard_report();
+#if IS_ENABLED(CONFIG_ZMK_REMOTE_HID_BRIDGE)
+        if (zmk_remote_hid_bridge_route_keyboard(&keyboard_report->body) ==
+            ZMK_REMOTE_HID_BRIDGE_HANDLED) {
+            return 0;
+        }
+#endif
         int err = zmk_hog_send_keyboard_report(&keyboard_report->body);
         if (err) {
             LOG_ERR("FAILED TO SEND OVER HOG: %d", err);
@@ -211,6 +223,9 @@ static int send_keyboard_report(void) {
 }
 
 static int send_consumer_report(void) {
+#if IS_ENABLED(CONFIG_ZMK_REMOTE_HID_BRIDGE)
+    zmk_remote_hid_bridge_hid_state_changed();
+#endif
     switch (current_instance.transport) {
     case ZMK_TRANSPORT_NONE:
         return 0;
@@ -231,6 +246,12 @@ static int send_consumer_report(void) {
     case ZMK_TRANSPORT_BLE: {
 #if IS_ENABLED(CONFIG_ZMK_BLE)
         struct zmk_hid_consumer_report *consumer_report = zmk_hid_get_consumer_report();
+#if IS_ENABLED(CONFIG_ZMK_REMOTE_HID_BRIDGE)
+        if (zmk_remote_hid_bridge_route_consumer(&consumer_report->body) ==
+            ZMK_REMOTE_HID_BRIDGE_HANDLED) {
+            return 0;
+        }
+#endif
         int err = zmk_hog_send_consumer_report(&consumer_report->body);
         if (err) {
             LOG_ERR("FAILED TO SEND OVER HOG: %d", err);
